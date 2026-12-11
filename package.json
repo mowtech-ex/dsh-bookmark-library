@@ -1,6 +1,6 @@
 {
   "name": "dsh-bookmark-library",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turn browser bookmarks into a searchable, clustered knowledge library inside DSH, with writing-time recall and an agent tool.",
   "type": "module",
   "license": "MIT",

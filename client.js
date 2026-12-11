@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
     const API_PATH = '/api/bookmark-library'
     // Bumped whenever the client contract changes; the Host records it so the
     // agent can tell whether a page is running the current UI generation.
-    const CLIENT_VERSION = '1.0.4'
+    const CLIENT_VERSION = '1.0.5'
 
     const zh = {
       'tab.title': '收藏夹',
@@ -1200,7 +1200,6 @@ window.__ModuleLoader__.load({
       const input = props.input
       const openLink = props.openLink
       const openSearch = props.openSearch
-      const sidebarOpen = props.sidebarOpen === true
       const draft = input && typeof input.draft === 'string' ? input.draft : ''
       const text = useMemo(() => stripDraft(draft), [draft])
       const [matches, setMatches] = useState([])
@@ -1232,7 +1231,7 @@ window.__ModuleLoader__.load({
       // Dismissal lasts for this draft: continued typing keeps it hidden, and
       // clearing the composer arms suggestions again.
       const dismissedForDraft = dismissed !== '' && (text.startsWith(dismissed) || dismissed.startsWith(text))
-      if (sidebarOpen || text.length < 6 || dismissedForDraft || matches.length === 0) return null
+      if (text.length < 6 || dismissedForDraft || matches.length === 0) return null
       const first = matches[0]
 
       return h('div', { className: 'bmk-related' },
@@ -1324,15 +1323,8 @@ window.__ModuleLoader__.load({
         }, LibraryPanel)), 'bookmark-library: library body')
 
         const RelatedWithActions = props => {
-          let sidebarOpen = false
-          try {
-            sidebarOpen = ctx.sidebarRight.isExpanded()
-          } catch {
-            sidebarOpen = false
-          }
           return h(RelatedStrip, {
             ...props,
-            sidebarOpen,
             openLink: id => openLibrary({ linkId: id }),
             openSearch: query => openLibrary({ query }),
           })
