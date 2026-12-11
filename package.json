@@ -1,0 +1,55 @@
+{
+  "name": "dsh-bookmark-library",
+  "version": "1.0.0",
+  "description": "Turn browser bookmarks into a searchable, clustered knowledge library inside DSH, with writing-time recall and an agent tool.",
+  "type": "module",
+  "license": "MIT",
+  "author": "mowtech-ex",
+  "homepage": "https://github.com/mowtech-ex/dsh-bookmark-library#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mowtech-ex/dsh-bookmark-library.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mowtech-ex/dsh-bookmark-library/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "bookmarks",
+    "knowledge-base",
+    "clustering",
+    "writing",
+    "recall",
+    "agent"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./assets/icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "locale",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  }
+}
