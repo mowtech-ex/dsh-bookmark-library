@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
     const API_PATH = '/api/bookmark-library'
     // Bumped whenever the client contract changes; the Host records it so the
     // agent can tell whether a page is running the current UI generation.
-    const CLIENT_VERSION = '1.0.5'
+    const CLIENT_VERSION = '1.0.8'
 
     const zh = {
       'tab.title': '收藏夹',
@@ -55,6 +55,11 @@ window.__ModuleLoader__.load({
       'action.retry': '重试',
       'action.reload': '刷新页面',
       'action.retryFailed': '重试失败页',
+      'action.rescanAll': '重新扫描全部',
+      'action.export': '导出',
+      'footer.recall': '写作时自动召回',
+      'toast.rescan': '已开始重新扫描',
+      'toast.exported': '已导出收藏库 JSON',
       'panel.crashed': '收藏夹面板加载出错',
       'panel.noTabInfo': '这个界面版本没有提供标签页上下文，请刷新页面后再试。',
       'notice.done': '扫描完成：读到正文 {read} 条，分为 {topics} 个主题。',
@@ -125,6 +130,11 @@ window.__ModuleLoader__.load({
       'action.retry': 'Retry',
       'action.reload': 'Reload page',
       'action.retryFailed': 'Retry failed pages',
+      'action.rescanAll': 'Rescan all',
+      'action.export': 'Export',
+      'footer.recall': 'Recall while writing',
+      'toast.rescan': 'Rescan started',
+      'toast.exported': 'Bookmark library exported as JSON',
       'panel.crashed': 'The bookmark panel failed to load',
       'panel.noTabInfo': 'This shell does not expose tab context; reload the page and try again.',
       'notice.done': 'Scan finished: read {read} pages, organized into {topics} topics.',
@@ -194,6 +204,48 @@ window.__ModuleLoader__.load({
       if (delta < 60 * 60 * 1000) return fmt(tr(t, 'time.minutes', '{n} 分钟前'), { n: Math.floor(delta / 60000) })
       if (delta < 24 * 60 * 60 * 1000) return fmt(tr(t, 'time.hours', '{n} 小时前'), { n: Math.floor(delta / 3600000) })
       return fmt(tr(t, 'time.days', '{n} 天前'), { n: Math.floor(delta / 86400000) })
+    }
+
+    const RECALL_KEY = 'bookmark-library:recall'
+    const RECALL_EVENT = 'bookmark-library:recall-change'
+
+    function recallPreferred() {
+      try {
+        return window.localStorage.getItem(RECALL_KEY) !== '0'
+      } catch {
+        return true
+      }
+    }
+
+    function setRecallPreferred(value) {
+      try {
+        window.localStorage.setItem(RECALL_KEY, value ? '1' : '0')
+      } catch {
+        // A storage-denied shell still honors the switch for this mount.
+      }
+      try {
+        window.dispatchEvent(new CustomEvent(RECALL_EVENT, { detail: Boolean(value) }))
+      } catch {
+        // Events are an optimization; the caller updates its own state too.
+      }
+    }
+
+    function useRecallPreference() {
+      const [enabled, setEnabled] = useState(recallPreferred)
+      useEffect(() => {
+        const sync = () => setEnabled(recallPreferred())
+        if (typeof window.addEventListener !== 'function' || typeof window.removeEventListener !== 'function') return undefined
+        window.addEventListener('storage', sync)
+        window.addEventListener(RECALL_EVENT, sync)
+        return () => {
+          window.removeEventListener('storage', sync)
+          window.removeEventListener(RECALL_EVENT, sync)
+        }
+      }, [])
+      return [enabled, (value) => {
+        setRecallPreferred(value)
+        setEnabled(Boolean(value))
+      }]
     }
 
     function apiUrl(params) {
@@ -456,6 +508,21 @@ window.__ModuleLoader__.load({
       .bmk-footer { margin-top: auto; padding-top: 6px; color: var(--dsw-alias-label-tertiary);
         font-size: 10.5px; display: flex; flex-direction: column; gap: 2px; }
       .bmk-footer span { overflow-wrap: anywhere; }
+      .bmk-footer-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding-bottom: 4px; border-bottom: 1px solid var(--dsw-alias-border-l1); margin-bottom: 4px; }
+      .bmk-footer-actions .bmk-link-btn:disabled { opacity: .5; cursor: default; }
+      .bmk-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border: 0;
+        background: transparent; padding: 0; color: var(--dsw-alias-label-secondary); font: inherit;
+        font-size: 10.5px; user-select: none; margin-right: auto; appearance: none; }
+      .bmk-switch { width: 26px; height: 15px; border-radius: 999px; flex: none; position: relative;
+        background: var(--dsw-alias-border-l2); transition: background .16s var(--ds-ease-in-out); }
+      .bmk-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px;
+        border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25);
+        transition: transform .16s var(--ds-ease-in-out); }
+      .bmk-switch-on { background: var(--dsw-alias-state-business-primary); }
+      .bmk-switch-on::after { transform: translateX(11px); }
+      .bmk-toggle:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px;
+        border-radius: 5px; }
       .bmk-toast { position: sticky; bottom: 0; align-self: center; margin-top: 4px;
         background: var(--dsw-alias-toast-bg); color: var(--dsw-alias-toast-label);
         border-radius: 999px; padding: 6px 14px; font-size: 11.5px; z-index: 4; }
@@ -654,7 +721,7 @@ window.__ModuleLoader__.load({
       return h(DraftRelatedBody, props)
     }
 
-    function DraftRelatedBody({ useInput, t, onLocate }) {
+    function DraftRelatedBody({ useInput, t, onLocate, enabled = true }) {
       const draft = useInput(state => state.draft)
       const text = useMemo(() => stripDraft(draft), [draft])
       const [matches, setMatches] = useState([])
@@ -679,7 +746,7 @@ window.__ModuleLoader__.load({
           controller.abort()
         }
       }, [text])
-      if (matches.length === 0) return null
+      if (!enabled || matches.length === 0) return null
       return h('div', { className: 'bmk-draft-related' },
         h('div', { className: 'bmk-related-head' },
           h(Icon, { name: 'spark', size: 13 }),
@@ -721,6 +788,7 @@ window.__ModuleLoader__.load({
       const [focusId, setFocusId] = useState('')
       const [focusNonce, setFocusNonce] = useState(0)
       const [toast, setToast] = useState('')
+      const [recallOn, setRecallOn] = useRecallPreference()
       const loadedRev = useRef(-1)
       const lastFinishedAt = useRef('')
       const linkRefs = useRef(new Map())
@@ -874,6 +942,34 @@ window.__ModuleLoader__.load({
         try {
           const next = await apiPost({ op: 'refresh', retryFailed: true })
           setStatus(next)
+        } catch (caught) {
+          setError(fmt(tr(t, 'error.load', '读取失败：{message}'), { message: String(caught.message || caught) }))
+        }
+      }, [t])
+
+      const rescanAll = useCallback(async () => {
+        try {
+          const next = await apiPost({ op: 'refresh', force: true })
+          setStatus(next)
+          setToast(tr(t, 'toast.rescan', '已开始重新扫描'))
+        } catch (caught) {
+          setError(fmt(tr(t, 'error.load', '读取失败：{message}'), { message: String(caught.message || caught) }))
+        }
+      }, [t])
+
+      const exportLibrary = useCallback(async () => {
+        try {
+          const view = await apiGet({ op: 'state' })
+          const blob = new Blob([JSON.stringify(view, null, 2)], { type: 'application/json' })
+          const url = URL.createObjectURL(blob)
+          const anchor = document.createElement('a')
+          anchor.href = url
+          anchor.download = `bookmark-library-${new Date().toISOString().slice(0, 10)}.json`
+          document.body.appendChild(anchor)
+          anchor.click()
+          anchor.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+          setToast(tr(t, 'toast.exported', '已导出收藏库 JSON'))
         } catch (caught) {
           setError(fmt(tr(t, 'error.load', '读取失败：{message}'), { message: String(caught.message || caught) }))
         }
@@ -1056,7 +1152,7 @@ window.__ModuleLoader__.load({
         ),
 
         visible && library && stats.links > 0
-          ? h(DraftRelated, { useInput: props.useInput, t, onLocate: locate })
+          ? h(DraftRelated, { useInput: props.useInput, t, onLocate: locate, enabled: recallOn })
           : null,
 
         !library && !error
@@ -1123,6 +1219,30 @@ window.__ModuleLoader__.load({
         toast ? h('div', { className: 'bmk-toast' }, toast) : null,
 
         h('div', { className: 'bmk-footer' },
+          h('div', { className: 'bmk-footer-actions' },
+            h('button', {
+              type: 'button',
+              className: 'bmk-toggle',
+              role: 'switch',
+              'aria-checked': recallOn ? 'true' : 'false',
+              title: tr(t, 'footer.recall', '写作时自动召回'),
+              onClick: () => setRecallOn(!recallOn),
+            },
+              h('span', { className: recallOn ? 'bmk-switch bmk-switch-on' : 'bmk-switch' }),
+              h('span', null, tr(t, 'footer.recall', '写作时自动召回')),
+            ),
+            h('button', {
+              type: 'button',
+              className: 'bmk-link-btn',
+              disabled: running,
+              onClick: rescanAll,
+            }, tr(t, 'action.rescanAll', '重新扫描全部')),
+            h('button', {
+              type: 'button',
+              className: 'bmk-link-btn',
+              onClick: exportLibrary,
+            }, tr(t, 'action.export', '导出')),
+          ),
           h('span', null, tr(t, 'footer.privacy', '只在本机处理，不上传收藏内容')),
           status && status.dataDirectory
             ? h('span', null, fmt(tr(t, 'footer.data', '数据目录：{dir}'), { dir: status.dataDirectory }))
@@ -1200,6 +1320,7 @@ window.__ModuleLoader__.load({
       const input = props.input
       const openLink = props.openLink
       const openSearch = props.openSearch
+      const [recallOn] = useRecallPreference()
       const draft = input && typeof input.draft === 'string' ? input.draft : ''
       const text = useMemo(() => stripDraft(draft), [draft])
       const [matches, setMatches] = useState([])
@@ -1231,29 +1352,39 @@ window.__ModuleLoader__.load({
       // Dismissal lasts for this draft: continued typing keeps it hidden, and
       // clearing the composer arms suggestions again.
       const dismissedForDraft = dismissed !== '' && (text.startsWith(dismissed) || dismissed.startsWith(text))
-      if (text.length < 6 || dismissedForDraft || matches.length === 0) return null
-      const first = matches[0]
+      const visible = recallOn && text.length >= 6 && !dismissedForDraft && matches.length > 0
+      const first = visible ? matches[0] : null
 
-      return h('div', { className: 'bmk-related' },
-        h(StyleTag),
-        h(Icon, { name: 'spark', size: 13 }),
-        h('span', { className: 'bmk-related-grow' },
-          h('b', null, `${tr(t, 'dock.related', '收藏里可能相关')} · ${matches.length}`),
-          first
-            ? h('button', {
-              type: 'button',
-              className: 'bmk-related-title',
-              title: first.title,
-              onClick: () => openLink(first.id),
-            }, ` ${first.title}`)
-            : null,
-        ),
-        h('button', { type: 'button', onClick: () => openSearch(text.slice(-60)) }, tr(t, 'dock.viewAll', '查看全部')),
-        h('button', {
-          type: 'button',
-          title: tr(t, 'dock.dismiss', '关闭建议'),
-          onClick: () => setDismissed(text),
-        }, h(Icon, { name: 'close', size: 12 })),
+      // Keep the dock entry mounted even when hidden: unmounting/remounting a
+      // composer dock slot while the right sidebar is open can collapse the
+      // conversation layout in some shells.
+      return h('div', {
+        className: 'bmk-related',
+        style: visible ? undefined : { display: 'none' },
+      },
+        visible ? h(StyleTag) : null,
+        visible ? h(Icon, { name: 'spark', size: 13 }) : null,
+        visible
+          ? h('span', { className: 'bmk-related-grow' },
+            h('b', null, `${tr(t, 'dock.related', '收藏里可能相关')} · ${matches.length}`),
+            first
+              ? h('button', {
+                type: 'button',
+                className: 'bmk-related-title',
+                title: first.title,
+                onClick: () => openLink(first.id),
+              }, ` ${first.title}`)
+              : null,
+          )
+          : null,
+        visible ? h('button', { type: 'button', onClick: () => openSearch(text.slice(-60)) }, tr(t, 'dock.viewAll', '查看全部')) : null,
+        visible
+          ? h('button', {
+            type: 'button',
+            title: tr(t, 'dock.dismiss', '关闭建议'),
+            onClick: () => setDismissed(text),
+          }, h(Icon, { name: 'close', size: 12 }))
+          : null,
       )
     }
 

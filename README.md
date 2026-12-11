@@ -20,7 +20,7 @@
 **从 GitHub 安装（当前方式）**：
 
 ```bash
-dsh plugin add github:mowtech-ex/dsh-bookmark-library#v1.0.1
+dsh plugin add github:mowtech-ex/dsh-bookmark-library#v1.0.2
 ```
 
 也可以在 DSH 的 **插件 → 添加插件** 里粘贴仓库地址 `https://github.com/mowtech-ex/dsh-bookmark-library`。
