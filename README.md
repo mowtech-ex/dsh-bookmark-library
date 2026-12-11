@@ -17,15 +17,17 @@
 
 要求 DSH 0.2.2 或更新版本。
 
-**从插件市场安装（上架后）**：在 DSH 的插件市场（dshmarket）里搜索 `Bookmark Library` 或「收藏夹知识库」，安装后在插件管理中启用。
-
-**从 npm 安装**：
+**从 GitHub 安装（当前方式）**：
 
 ```bash
-dsh plugin add dsh-bookmark-library
+dsh plugin add github:mowtech-ex/dsh-bookmark-library#v1.0.0
 ```
 
-> 如果刚发布不到 24 小时，pnpm 可能解析到旧版本；可显式指定版本：`dsh plugin add dsh-bookmark-library@1.0.0`。
+也可以在 DSH 的 **插件 → 添加插件** 里粘贴仓库地址 `https://github.com/mowtech-ex/dsh-bookmark-library`。
+
+**从插件市场安装（上架后）**：在 DSH 的插件市场（dshmarket）里搜索 `Bookmark Library` 或「收藏夹知识库」，安装后在插件管理中启用。
+
+> npm 包暂未发布；本插件目前只通过 GitHub 安装。等 npm 包发布后，也可以 `dsh plugin add dsh-bookmark-library`。
 
 启用后：
 
