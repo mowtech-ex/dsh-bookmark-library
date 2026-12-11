@@ -6,7 +6,7 @@
 
 ## 功能
 
-- **自动导入历史收藏**：插件启动后读取本机 Chrome / Edge / Brave / Vivaldi / Chromium / Firefox 的书签文件；也支持在面板里导入浏览器导出的 HTML 或 JSON。书签本体不移动、不删除。
+- **自动导入历史收藏**：插件启动后读取本机 Chrome / Edge / Brave / Vivaldi / Chromium 的书签文件；Firefox 和 Safari 请在面板里导入浏览器导出的 HTML（Chrome 也可导入 JSON）。书签本体不移动、不删除。
 - **抓正文，而不只是标题**：逐条访问收藏的网址，提取标题、正文关键词和关键段落。标题会骗人，正文不会。
 - **本地聚类与摘要**：用 TF-IDF + k-means 把收藏分成 4–9 个主题堆，每堆给出关键词、几句自动摘要和成员列表；不需要建文件夹或打标签。
 - **写作时反向召回**：打开「写作时自动召回」后，在任意输入框里打下几个关键词，输入框附近会浮出收藏夹里相关的旧链接，点击即可跳到右侧栏对应条目。
@@ -63,7 +63,7 @@ dsh plugin add dsh-bookmark-library
     concurrency: 5           # 并发请求数
     timeoutMs: 12000         # 单页超时
     staleDays: 60            # 超过多少天重新抓取
-    source: auto             # auto | chrome | edge | brave | vivaldi | chromium | firefox | file
+    source: auto             # auto | chrome | edge | brave | vivaldi | chromium | file
     bookmarksPath: ''        # 指定书签文件时 source 用 file
     dataDir: ''              # 自定义数据目录
 ```
@@ -72,7 +72,7 @@ dsh plugin add dsh-bookmark-library
 
 - 只解析普通 HTML 正文；需要登录、纯 JS 渲染、强反爬或是 PDF / 视频的页面会抓取失败。失败条目仍保留标题，可在面板里打开原文。
 - 聚类是本地词频算法，不是语义模型，分错几堆属于正常；摘要直接取自正文句子，不改写事实。
-- Safari 请先用「导出书签」得到 HTML，再在面板里导入。
+- Firefox / Safari 请先用「导出书签」得到 HTML，再在面板里导入。
 - 首次扫描会访问你收藏的网址；如果某些站点不希望被请求，可先停用插件或设置 `importOnStart: false`。
 
 ## 开发
